@@ -1,7 +1,8 @@
 # Accounts and sync between devices
 
 Rules of the account screens, the session and the sync of the state with the server. The server is
-PocketBase. The app talks to it with `fetch` and `EventSource`, with no SDK (PROD-7).
+PocketBase, or the Bodega API when `backend.json` says so (ACC-16). The app talks to it with `fetch`
+and `EventSource`, with no SDK (PROD-7).
 
 ## Account
 
@@ -100,6 +101,29 @@ PocketBase. The app talks to it with `fetch` and `EventSource`, with no SDK (PRO
   privacy policy, `https://polaris-works.github.io/bodega/privacy.html`, in a new tab. The policy
   names the route to delete an account without the app,
   `https://polaris-works.github.io/bodega/delete-account.html`.
+- **ACC-16** `backend.json` at the root of the app names the server of the account:
+  `{ "backend": "pocketbase" }` or `{ "backend": "bodega" }`. The file of the repository says
+  `pocketbase`. A file that is absent, that is not JSON or that names another backend gives
+  `pocketbase`. With `bodega` the app talks to the Bodega API (`/v1/...`, ACC-17). A session keeps
+  the backend that gave it. A stored session of the other backend, such as a PocketBase token after
+  the switch, is no session: the app makes no request with it, and the start shows **Iniciar
+  sesión** over the list, with **Volver a la lista** when the device has a list or the offline flag.
+  The switch keeps the local state, the sync state and the queue. The server keeps the user ids, so
+  a login of the same user continues the sync (ACC-8), and the queue goes to the new server.
+- **ACC-17** The Bodega API orders the records of a space by a revision, never by a clock. The
+  cursor of a lane is the revision of the newest record pulled. A pull asks for the records after
+  the cursor, page by page, until the server has no more. A cursor that is not a revision (the
+  `updated` time of PocketBase, or empty) pulls from revision 0, so the first sync after the
+  switch pulls the space in full. A queued change gets a `changeId` before its first push and
+  keeps it until the server takes it: a push that the server applied but whose answer was lost is
+  sent again with the same `changeId`, the server answers `duplicate`, and the change leaves the
+  queue with nothing written twice. A delete sends `deleted: true` with the last data that the
+  device knows of the record. The session holds the access token and the refresh token. A refresh
+  sends the refresh token and stores the new pair. A `revoked` account is not approved (ACC-4).
+  The server answers a request with no valid token with a 401, and a request it forbids with a 403:
+  both are auth errors (ACC-7). A `changed` or `share` event of the realtime stream starts a sync.
+  The stream connects with a ticket that works once, so the app asks for a new ticket at each
+  connect, 5 s after an error.
 
 ## Sync
 
@@ -204,7 +228,8 @@ PocketBase. The app talks to it with `fetch` and `EventSource`, with no SDK (PRO
 ## Keys
 
 The keys `shopping.session`, `shopping.sync`, `shopping.queue`, `shopping.v1.beforeLogin`, `shopping.offline` (and the three shared keys of SHARE-12) are in
-the table of [08-storage.md](08-storage.md). `shopping.session` holds the token and the user.
+the table of [08-storage.md](08-storage.md). `shopping.session` holds the token and the user; a session of the Bodega API
+also holds the refresh token and `backend: "bodega"` (ACC-16, ACC-17).
 `shopping.sync` holds the owner of the data, the space of the data and the last list of shares (SHARE-6), the last cursor, the last known server state, the
 records of the last state that the sync knows and the time of the last sync. `shopping.queue` holds the
 changes not sent.

@@ -3,10 +3,11 @@
 // device (SYNC-3), its offline note (SYNC-11), the banner of a device with no session (ACC-11) and the
 // row Cuenta of Ajustes (ACC-10).
 import { createClient, PocketBaseError } from '#pocketbase';
+import { createBodegaApi } from '#bodega-api';
 import { shareCase, pendingInvite } from '#shares';
 import { createSyncer } from '#syncer';
-import { loadSession, saveSession, loadSyncState, routeAtStart, loadOffline, saveOffline, dropOffline, SESSION_KEY, BEFORE_LOGIN_KEY } from '#session';
-import { apiUrl } from '#config';
+import { loadSession, staleSession, saveSession, loadSyncState, routeAtStart, loadOffline, saveOffline, dropOffline, SESSION_KEY, BEFORE_LOGIN_KEY } from '#session';
+import { apiUrl, loadBackend, DEFAULT_BACKEND } from '#config';
 import { exportJson, exportFilename } from '#storage';
 import { emptyState } from '#store';
 import { toRecords, diffRecords } from '#records';
@@ -18,10 +19,18 @@ import { inList } from '#ui/view';
 const OAUTH_KEY = 'shopping.oauth';
 const SCREENS = ['login', 'waiting'];
 
+// ACC-16: the server of the account, as `backend.json` names it. The `fetch` of `globalThis` is the
+// one of the page; a test that stubs `window` still reads the file with it, and fails to the default.
+const backend = storage ? await loadBackend(globalThis.fetch.bind(globalThis)) : DEFAULT_BACKEND;
+
+const createApi = () => {
+  const io = { fetch: window.fetch.bind(window), EventSource: window.EventSource };
+  const url = apiUrl(location.hostname, backend);
+  return backend === 'bodega' ? createBodegaApi({ ...io, baseUrl: url }) : createClient({ ...io, url });
+};
+
 // With no storage the app keeps no session and no sync: it works as before, local only.
-const client = storage
-  ? createClient({ url: apiUrl(location.hostname), fetch: window.fetch.bind(window), EventSource: window.EventSource })
-  : null;
+const client = storage ? createApi() : null;
 
 // The screen in view, or null; and whether it can close back to the list (the device has a list).
 let screen = null;
@@ -105,7 +114,7 @@ const hasLocalData = () => {
   return dataValue;
 };
 
-export const sessionNow = () => (syncer ? loadSession(storage) : null);
+export const sessionNow = () => (syncer ? loadSession(storage, backend) : null);
 
 const offlineChosen = () => offlineNow || loadOffline(storage);
 
@@ -277,7 +286,7 @@ const checkAgain = () =>
     }
     let fresh;
     try {
-      fresh = await client.refresh(session.token);
+      fresh = await client.refresh(session.token, session.refreshToken);
     } catch (error) {
       if (error?.type !== 'auth') {
         showToast(t(errorKey(error)));
@@ -361,7 +370,7 @@ const loginPending = (session) => session?.user.approved === true && loadSyncSta
 const resumeLogin = async (session) => {
   let fresh;
   try {
-    fresh = await client.refresh(session.token);
+    fresh = await client.refresh(session.token, session.refreshToken);
   } catch (error) {
     if (error?.type !== 'auth') return;
     dropSession();
@@ -377,8 +386,10 @@ const resumeLogin = async (session) => {
 export const startAccount = () => {
   if (!syncer) return;
   const session = sessionNow();
-  const route = routeAtStart({ session, hasLocalData: hasLocalData(), offline: offlineChosen() });
+  const route = routeAtStart({ session, stale: staleSession(storage, backend), hasLocalData: hasLocalData(), offline: offlineChosen() });
   if (route === 'login' || route === 'waiting') show(route);
+  // ACC-16: a session of the other backend: Iniciar sesión over the list, which stays.
+  else if (route === 'relogin') show('login', { canClose: canGoBack() });
   else if (route === 'list' && loginPending(session)) {
     // A login that stopped at the question of ACC-8 asks it again.
     resumeLogin(session);

@@ -1,4 +1,4 @@
-const CACHE = 'shopping-shell-v56';
+const CACHE = 'shopping-shell-v57';
 
 const SHELL = [
   './',
@@ -11,6 +11,7 @@ const SHELL = [
   './fonts/hanken-grotesk-latin-ext.woff2',
   './icons.svg',
   './manifest.webmanifest',
+  './backend.json',
   './src/app.js',
   './src/install.js',
   './src/ui/install.js',
@@ -53,6 +54,7 @@ const SHELL = [
   './src/records.js',
   './src/sync.js',
   './src/pocketbase.js',
+  './src/bodega-api.js',
   './src/session.js',
   './src/shares.js',
   './src/syncer.js',

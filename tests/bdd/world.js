@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { emptyState } from '#store';
-import { fakeStorage, fakeServer } from '../fakes.js';
+import { fakeStorage, fakeServer, fakeBodega } from '../fakes.js';
 
 export const createWorld = () => {
   let counter = 0;
@@ -19,6 +19,8 @@ export const createWorld = () => {
     shared: null,
     // The devices of a scenario and the server they sync with (18-account-sync.md, 19-sharing.md).
     server: fakeServer(),
+    // ACC-16: the Bodega API that a migration fills from `server`.
+    bodega: fakeBodega(),
     devices: new Map(),
     // The clock of the devices, in ms: the token expiry and the 10 minutes of a refresh read it.
     clock: Date.parse('2026-10-24T08:00:00Z'),

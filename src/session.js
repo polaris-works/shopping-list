@@ -31,11 +31,26 @@ const write = (storage, key, value) => {
   }
 };
 
-// The saved session, or null when there is none or the value is not one (ACC-6).
-export const loadSession = (storage) => {
+const storedSession = (storage) => {
   const session = read(storage, SESSION_KEY);
   const valid = isObject(session) && typeof session.token === 'string' && isObject(session.user) && typeof session.user.id === 'string';
   return valid ? session : null;
+};
+
+// ACC-16: a session keeps the backend that gave it; a session with none is of PocketBase.
+const backendOfSession = (session) => session.backend ?? 'pocketbase';
+
+// The saved session of `backend`, or null when there is none or the value is not one (ACC-6). A
+// session of another backend is none (ACC-16).
+export const loadSession = (storage, backend = 'pocketbase') => {
+  const session = storedSession(storage);
+  return session && backendOfSession(session) === backend ? session : null;
+};
+
+// ACC-16: true when the stored session is of another backend, such as a PocketBase token after the switch.
+export const staleSession = (storage, backend = 'pocketbase') => {
+  const session = storedSession(storage);
+  return session !== null && backendOfSession(session) !== backend;
 };
 
 export const saveSession = (storage, session) => write(storage, SESSION_KEY, session);
@@ -163,8 +178,10 @@ export const dropOffline = (storage) => {
   }
 };
 
-export const routeAtStart = ({ session, hasLocalData, offline = false }) => {
+// ACC-16: `stale` is a stored session of another backend: Iniciar sesión over the list.
+export const routeAtStart = ({ session, hasLocalData, offline = false, stale = false }) => {
   if (session) return session.user.approved ? 'list' : 'waiting';
+  if (stale) return 'relogin';
   if (offline) return 'offline';
   return hasLocalData ? 'banner' : 'login';
 };

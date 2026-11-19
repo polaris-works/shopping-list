@@ -18,6 +18,9 @@ person of a share.
     `share_taken`): a person is a member of one space at most. A cancelled share (SHARE-11) does
     not count;
   - an invite by a user who is a member of a space: a share has no chain.
+
+  The Bodega API (ACC-16) answers each refusal with a 409 and the code `share_self`,
+  `share_member`, `share_taken` or `share_owner`; the app shows the same messages.
 - **SHARE-4** An invite gives no account. A person with no account signs in with Google and has
   access at once (ACC-3); no administrator step. An account with a `revoked` row sees no invite
   (ACC-4).
@@ -64,7 +67,8 @@ person of a share.
   the other. A state that the shared lane puts in place is not a save: it queues nothing, and it
   removes the message and its `Deshacer` (PROD-9). A sync that lists the shares and fails stops as
   SYNC-4 says, and keeps both lanes. A share can end between the list and the push: when the
-  server refuses a push of the shared lane as it refuses a token that is not valid (ACC-7), the
+  server refuses a push of the shared lane as it refuses a token that is not valid (ACC-7; a 403
+  of the Bodega API counts the same), the
   sync lists the shares again, and ends the shared lane when the share ended, instead of an auth
   stop. A share request made while a sync runs waits for that sync, then starts a new one, which
   sees the change.

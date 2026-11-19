@@ -10,7 +10,7 @@ const modules = readdirSync(new URL('src/', root), { recursive: true })
   .filter((file) => file.endsWith('.js'))
   .map((file) => file.slice(0, -'.js'.length).replaceAll('\\', '/'));
 const views = modules.filter((name) => name.startsWith('ui/'));
-const importsOf = (name) => [...read(`src/${name}.js`).matchAll(/from '#([\w/]+)'/g)].map(([, module]) => module);
+const importsOf = (name) => [...read(`src/${name}.js`).matchAll(/from '#([\w/-]+)'/g)].map(([, module]) => module);
 
 // The values that a module shares through a live binding. Only their owner assigns them.
 const OWNED = {
@@ -57,7 +57,7 @@ test('only the owner assigns a shared value', () => {
 });
 
 test('SHELL of sw.js has each module of src', () => {
-  const shell = [...read('sw.js').matchAll(/'\.\/src\/([\w/]+)\.js'/g)].map(([, name]) => name);
+  const shell = [...read('sw.js').matchAll(/'\.\/src\/([\w/-]+)\.js'/g)].map(([, name]) => name);
   assert.deepEqual(modules.filter((name) => !shell.includes(name)), []);
 });
 

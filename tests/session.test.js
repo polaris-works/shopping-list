@@ -4,7 +4,7 @@ import {
   SESSION_KEY, SYNC_KEY, QUEUE_KEY, BEFORE_LOGIN_KEY, STORAGE_KEY,
   SHARED_STORAGE_KEY, SHARED_SYNC_KEY, SHARED_QUEUE_KEY, loadSharedState, saveSharedState,
   loadSession, saveSession, clearAccountData, loadSyncState, saveSyncState, loadQueue, saveQueue,
-  tokenExpired, routeAtStart, accountChange, firstLogin,
+  tokenExpired, routeAtStart, accountChange, firstLogin, staleSession,
   OFFLINE_KEY, loadOffline, saveOffline, dropOffline,
 } from '#session';
 import { fakeStorage } from './fakes.js';
@@ -237,4 +237,30 @@ test('clearAccountData removes the account keys and the list, and keeps the pref
   assert.equal(storage.getItem('shopping.lang'), 'es');
   assert.equal(storage.getItem('shopping.theme'), 'dark');
   assert.equal(clearAccountData(brokenStorage()), false);
+});
+
+test('a session keeps its backend: one of another backend loads as none and is stale (ACC-16)', () => {
+  const storage = fakeStorage();
+  saveSession(storage, { token: 't', user });
+  assert.deepEqual(loadSession(storage), { token: 't', user });
+  assert.equal(loadSession(storage, 'pocketbase')?.token, 't');
+  assert.equal(loadSession(storage, 'bodega'), null);
+  assert.equal(staleSession(storage, 'bodega'), true);
+  assert.equal(staleSession(storage, 'pocketbase'), false);
+  saveSession(storage, { backend: 'bodega', token: 'b', refreshToken: 'r', user });
+  assert.equal(loadSession(storage, 'bodega')?.refreshToken, 'r');
+  assert.equal(loadSession(storage), null);
+  assert.equal(staleSession(storage, 'pocketbase'), true);
+  assert.equal(staleSession(storage, 'bodega'), false);
+});
+
+test('no stored session is never stale (ACC-16)', () => {
+  assert.equal(staleSession(fakeStorage(), 'bodega'), false);
+  assert.equal(staleSession(fakeStorage({ 'shopping.session': '{bad' }), 'bodega'), false);
+});
+
+test('a stale session opens Iniciar sesión over the list, before the offline flag (ACC-16)', () => {
+  assert.equal(routeAtStart({ session: null, stale: true, hasLocalData: true }), 'relogin');
+  assert.equal(routeAtStart({ session: null, stale: true, hasLocalData: false, offline: true }), 'relogin');
+  assert.equal(routeAtStart({ session, stale: true, hasLocalData: true }), 'list');
 });

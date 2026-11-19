@@ -22,10 +22,11 @@
 | `src/records.js` | The state as one record for each item, recipe, meal and the settings, and the diff of two sets of records (SYNC-1, SYNC-2) | nothing |
 | `src/sync.js` | The queue of record changes, the merge of pulled records and the duplicates (SYNC-5, SYNC-6, SYNC-7) | `records` |
 | `src/pocketbase.js` | The client of the PocketBase server: sign-in, token refresh, pull, push and the realtime stream (ACC-12, SYNC-4, SYNC-6) | `records` |
+| `src/bodega-api.js` | The client of the Bodega API, with the methods of the PocketBase client: sign-in with PKCE, the refresh token, the pull by revision, the push with a `changeId`, the shares and the stream with a ticket (ACC-16, ACC-17) | `pocketbase`, `records` |
 | `src/session.js` | The session, the sync state and the queue in the storage, the token expiry, the start route and the login rules (ACC-1, ACC-7, ACC-8, SYNC-8) | `storage` |
 | `src/shares.js` | The rules of a shared space: the space to sync, the case of the sheet **Compartir lista** and the pending invite (SHARE-5, SHARE-6, SHARE-9, SHARE-11) | nothing |
 | `src/syncer.js` | The sync driver: it queues each save, sends the queue, pulls and merges the account, in an own lane and a shared lane, runs the login and the logout of the account, and the share requests (ACC-4, ACC-7 to ACC-9, SYNC-2 to SYNC-9, SHARE-6 to SHARE-8, SHARE-13) | `records`, `sync`, `pocketbase`, `session`, `shares`, `storage`, `store` |
-| `src/config.js` | The API URL for the host that serves the app (ACC-12) | nothing |
+| `src/config.js` | The API URL for the host that serves the app and the backend of `backend.json` (ACC-12, ACC-16) | nothing |
 | `src/version.js` | Pure version rules | nothing |
 | `src/update.js` | Actualizar: a new worker of the host takes control, or the worker in control loads its shell again (VER-8) | nothing |
 | `src/whatsnew.js` | The parse of the release notes and the versions that a user has not seen | `version` |
@@ -47,7 +48,7 @@
 | `src/ui/add.js` | The add sheet | `store`, `recipes`, `shops`, `suggest`, `ui/context`, `ui/view` |
 | `src/ui/onboarding.js` | The walkthrough and the load of the sample recipe | `onboarding`, `recipes`, `sections`, `storage`, `ui/context`, `ui/controls` |
 | `src/ui/whatsnew.js` | The release notes sheet, its row in `Ajustes` and the seen version (VER-20 to VER-22) | `whatsnew`, `onboarding`, `i18n`, `storage`, `ds/sheet`, `ui/context` |
-| `src/ui/account.js` | The account screens `Iniciar sesión` and `Sin acceso`, the offline flag, the start of the sync and its realtime stream, the offline note, the banner of a device with no session, the row `Cuenta` of `Ajustes`, the row `Compartir lista` and the banner of an invite (ACC-1 to ACC-13, SYNC-3, SYNC-11, SHARE-7, SHARE-9) | `pocketbase`, `syncer`, `session`, `shares`, `config`, `storage`, `store`, `records`, `i18n`, `ui/context`, `ui/view` |
+| `src/ui/account.js` | The account screens `Iniciar sesión` and `Sin acceso`, the offline flag, the start of the sync and its realtime stream, the offline note, the banner of a device with no session, the row `Cuenta` of `Ajustes`, the row `Compartir lista` and the banner of an invite (ACC-1 to ACC-13, ACC-16, SYNC-3, SYNC-11, SHARE-7, SHARE-9) | `pocketbase`, `bodega-api`, `syncer`, `session`, `shares`, `config`, `storage`, `store`, `records`, `i18n`, `ui/context`, `ui/view` |
 | `src/ui/aisles.js` | The sheet of the aisles of `Ajustes` | `aisles`, `ui/context`, `ui/controls` |
 | `src/ui/share.js` | The sheet `Compartir lista` of `Ajustes`: the people and the invite, the accept and the decline, the leave (SHARE-5, SHARE-8, SHARE-9) | `shares`, `ui/context`, `ui/account` |
 | `src/ui/install.js` | The Install button of `Ajustes` | `install`, `ui/context` |
@@ -118,11 +119,12 @@
 | `tests/storage.test.js` | Load, save, validation, migration, export, import, the language key and the device preferences |
 | `tests/records.test.js` | The state to records and back, the diff of two sets of records |
 | `tests/pocketbase.test.js` | The PocketBase client against a fake `fetch` and a fake `EventSource` |
+| `tests/bodega-api.test.js` | The Bodega API client against a fake `fetch` and a fake `EventSource`: PKCE, refresh, the pull by revision, the push with a `changeId`, the errors, the shares and the stream (ACC-17) |
 | `tests/session.test.js` | The session storage, the token expiry, the start route and the login rules |
 | `tests/shares.test.js` | The space to sync, the case of the sheet and the pending invite |
 | `tests/syncer.test.js` | The sync driver against a fake server: the queue, the push and the pull, two devices, the errors, the token refresh, the login and the logout, the import, the own lane and the shared lane of a member (start, end, scope, upgrade of v1.5.0) |
 | `tests/context.test.js` | The save of `commit` and the function that it calls after a save |
-| `tests/config.test.js` | The API URL for each host |
+| `tests/config.test.js` | The API URL for each host and backend, and the backend of `backend.json` (ACC-16) |
 | `tests/sync.test.js` | The queue, the merge of pulled records, the duplicates and the cursor |
 | `tests/swipe.test.js` | The settle rule of a row slide |
 | `tests/sw.test.js` | The manifest text that the worker puts in place, with the names of the shortcuts (SW-13); the release notes of each language in `SHELL` (VER-20) |

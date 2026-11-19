@@ -90,7 +90,11 @@ export const createSyncer = ({
   clearTimer = clearTimeout,
   // ACC-1: true when the start could not read `shopping.v1` and fell back to the empty state.
   lost = false,
+  // ACC-17: the `changeId` of a queued change.
+  newId = () => globalThis.crypto.randomUUID(),
 }) => {
+  // ACC-16: only a session of the backend of the client counts.
+  const backend = client.backend ?? 'pocketbase';
   // A lane: its sync state, its queue and `seen`, the records of the last state that the syncer saw
   // (at the start, of a save, or that it put in place). `allows` filters what the lane may queue.
   const own = {
@@ -220,7 +224,7 @@ export const createSyncer = ({
 
   // The run only syncs for the user that a finished login made the owner of the stored data.
   const activeSession = () => {
-    const session = loadSession(storage);
+    const session = loadSession(storage, backend);
     return session && session.user.approved === true && own.sync.owner === session.user.id ? session : null;
   };
 
@@ -247,7 +251,7 @@ export const createSyncer = ({
     if (!force && !tokenExpired(session.token, now()) && lastRefresh !== null && now() - lastRefresh <= REFRESH_MS) return { token: session.token };
     let fresh;
     try {
-      fresh = await client.refresh(session.token);
+      fresh = await client.refresh(session.token, session.refreshToken);
     } catch (error) {
       return { stop: live() ? stopOf(known(error)) : STALE };
     }
@@ -263,15 +267,22 @@ export const createSyncer = ({
   const pushAll = async (lane, session, firstToken, live) => {
     let token = firstToken;
     for (let change = lane.queue[0]; change; change = lane.queue[0]) {
+      // ACC-17: the change keeps its id until the server takes it, so a resent push is a duplicate.
+      if (!change.changeId) {
+        const stamped = { ...change, changeId: newId() };
+        lane.queue = lane.queue.map((queued) => (queued === change ? stamped : queued));
+        saveQueue(storage, lane.queue, lane.name);
+        change = stamped;
+      }
       let rec;
       try {
-        rec = await client.push(token, change, lane.sync.ids, lane.sync.space);
+        rec = await client.push(token, change, lane.sync.ids, lane.sync.space, lane.sync.server);
       } catch (error) {
         if (!live()) return STALE;
         if (known(error).type === 'gone') {
           // SYNC-6: a token that is not valid also finds no record. Only after a good refresh is
           // the record gone for real; else the delete stays queued.
-          const fresh = await freshToken(loadSession(storage) ?? session, live, { force: true });
+          const fresh = await freshToken(loadSession(storage, backend) ?? session, live, { force: true });
           if (fresh.stop) return fresh.stop;
           token = fresh.token;
           rec = null;
@@ -317,7 +328,9 @@ export const createSyncer = ({
     else lane.seen = nextRecords;
     // The validation can drop a meal or a `sent` id of a removed recipe: the server gets that too.
     lane.queue = admit(lane, diffRecords(deduped.local, nextRecords));
-    lane.sync = { ...sync, server: merged.server, ids, local: nextRecords, cursor: cursorOf(pulled, sync.cursor) };
+    // ACC-17: the client can reset a cursor of another backend.
+    const base = client.cursor ? client.cursor(sync.cursor) : sync.cursor;
+    lane.sync = { ...sync, server: merged.server, ids, local: nextRecords, cursor: cursorOf(pulled, base) };
     return true;
   };
 

@@ -10,7 +10,20 @@ no change has no entry.
 
 ## Unreleased
 
-No change.
+- ACC-16: `backend.json` names the server of the account, `pocketbase` (the default of the
+  repository) or `bodega`. `loadBackend` and `backendOf` of `src/config.js` read it, and
+  `src/ui/account.js` creates the client of that backend. A session keeps its backend
+  (`loadSession(storage, backend)`); a PocketBase session after the switch is stale
+  (`staleSession`), and the start route `relogin` shows **Iniciar sesión** over the list. The local
+  state, the sync state and the queue stay, so a login of the same user sends the queue to Bodega.
+  Local Bodega API: `http://localhost:8080`.
+- ACC-17: `src/bodega-api.js`, `createBodegaApi({ fetch, EventSource, baseUrl })`, with the methods
+  of `src/pocketbase.js`: Google sign-in with PKCE through `/v1/auth/google/code`, the rotated
+  refresh token, the pull by revision page by page, one push for each change with its `changeId`,
+  the shares of `/v1/shares` and the stream with a single-use ticket. A PocketBase cursor pulls
+  from revision 0. The syncer stamps a `changeId` on a queued change before its first push, passes
+  the refresh token to `refresh` and the known records to `push`, so a delete keeps its data.
+- `sw.js`: cache `shopping-shell-v57`, with `backend.json` and `src/bodega-api.js` in `SHELL`.
 
 ## 1.13.11 - 2026-11-16
 

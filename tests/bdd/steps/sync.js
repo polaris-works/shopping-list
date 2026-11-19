@@ -3,21 +3,23 @@
 // `src/session.js`, `src/shares.js`, `src/records.js` and `src/config.js`.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createSyncer } from '#syncer';
 import { PocketBaseError, createClient } from '#pocketbase';
+import { createBodegaApi, sinceOf } from '#bodega-api';
 import { emptyState, addItem, renameItem, deleteItem, setGroup } from '#store';
 import { addRecipe, renameRecipe } from '#recipes';
 import { normalizeState, saveTwinReach } from '#storage';
 import { toRecords, fromRecords, diffRecords, recordKey } from '#records';
 import { cursorOf } from '#sync';
 import { weekOf } from '#menu';
-import { apiUrl } from '#config';
+import { apiUrl, backendOf, loadBackend } from '#config';
 import {
   loadSession, saveSession, loadSyncState, saveSyncState, loadQueue, saveQueue, loadSharedState,
-  tokenExpired, routeAtStart, loadOffline, saveOffline, dropOffline, BEFORE_LOGIN_KEY, QUEUE_KEY,
+  tokenExpired, routeAtStart, loadOffline, staleSession, saveOffline, dropOffline, BEFORE_LOGIN_KEY, QUEUE_KEY,
 } from '#session';
 import { sharedSpace, shareCase, pendingInvite, otherScope, listName, scopeOf, personState } from '#shares';
-import { fakeStorage, fakeClient, sessionOf, tokenOf, base64url, emailOf, addShare } from '../../fakes.js';
+import { fakeStorage, fakeClient, sessionOf, tokenOf, base64url, emailOf, addShare, bodegaSessionOf } from '../../fakes.js';
 import { names, yesNo } from '../world.js';
 
 // The errors of the server, as the client throws them. `bug` is an error that is not of the client.
@@ -62,12 +64,23 @@ const quiet = async (fn) => {
 
 const unquote = (text = '') => (text === '""' ? '' : text);
 
+// ACC-16: a client of the Bodega API of the world. `calls` holds each request as `METHOD /path?query`.
+const bodegaClient = (world) => {
+  const calls = [];
+  const fetch = (url, init) => {
+    const { pathname, search } = new URL(url);
+    calls.push(`${init.method} ${pathname}${search}`);
+    return world.bodega.fetch(url, init);
+  };
+  return { ...createBodegaApi({ fetch, EventSource: null, baseUrl: 'https://bodega.test' }), calls, pushed: [] };
+};
+
 // A device: its storage, its state and the syncer. A timer runs only when a step says so.
-const makeDevice = (world, name, { user = null, approved = true, synced = true, storage: given, state = emptyState(), lost = false } = {}) => {
+const makeDevice = (world, name, { user = null, approved = true, synced = true, storage: given, state = emptyState(), lost = false, bodega = false } = {}) => {
   const storage = given ?? fakeStorage();
-  const client = fakeClient(world.server, { approved });
+  const client = bodega ? bodegaClient(world) : fakeClient(world.server, { approved });
   if (user && !given) {
-    saveSession(storage, sessionOf(user, approved));
+    saveSession(storage, bodega ? bodegaSessionOf(user) : sessionOf(user, approved));
     if (synced) saveSyncState(storage, { owner: user, cursor: '', server: new Map(), local: new Map(), ids: new Map() });
   }
   const box = { state, shared: null, share: null, statuses: [], timers: [] };
@@ -204,9 +217,9 @@ const fire = async (device, timer) => {
   device.result = await quiet(() => timer.fn());
 };
 
-const restart = (world, name, { state, lost = false }) => {
+const restart = (world, name, { state, lost = false, bodega = false }) => {
   const old = deviceOf(world, name);
-  makeDevice(world, name, { user: old.user, storage: old.storage, state: state ?? old.box.state, lost });
+  makeDevice(world, name, { user: old.user, storage: old.storage, state: state ?? old.box.state, lost, bodega: bodega || old.client.backend === 'bodega' });
 };
 
 const login = async (device, session, options) => {
@@ -402,7 +415,7 @@ const defineDeviceSteps = ({ Given, When, Then }) => {
   });
   Given('the token of {string} expires', (world, name) => {
     const device = deviceOf(world, name);
-    saveSession(device.storage, { ...loadSession(device.storage), token: expiredToken(device.user) });
+    saveSession(device.storage, { ...loadSession(device.storage, device.client.backend), token: expiredToken(device.user) });
   });
   Given('the refresh of {string} fails with {word}', (world, name, word) => {
     deviceOf(world, name).client.failRefresh = errorOf(word);
@@ -910,7 +923,69 @@ const defineShareSteps = ({ Given, When, Then }) => {
   });
 };
 
+// ACC-16, ACC-17: the switch of a device from the PocketBase server to the Bodega API.
+const defineBackendSteps = ({ Given, When, Then }) => {
+  const FILES = {
+    bodega: async () => ({ ok: true, json: async () => ({ backend: 'bodega' }) }),
+    pocketbase: async () => ({ ok: true, json: async () => ({ backend: 'pocketbase' }) }),
+    other: async () => ({ ok: true, json: async () => ({ backend: 'other' }) }),
+    'not-json': async () => ({ ok: true, json: async () => Promise.reject(new SyntaxError('x')) }),
+    absent: async () => ({ ok: false, status: 404, json: async () => ({}) }),
+  };
+  Then('a file backend.json with {word} selects the backend {word}', async (world, content, backend) => {
+    assert.ok(FILES[content], `Unknown content "${content}"`);
+    assert.equal(await loadBackend(FILES[content]), backend);
+  });
+  Then('the file backend.json of the repository selects the backend {word}', (world, backend) => {
+    assert.equal(backendOf(JSON.parse(readFileSync(new URL('../../../backend.json', import.meta.url), 'utf8'))), backend);
+  });
+  Then('the Bodega API URL for the host {string} is {string}', (world, host, url) => {
+    assert.equal(apiUrl(host, 'bodega'), url);
+  });
+
+  Given('the data of the server moves to Bodega', (world) => {
+    world.bodega.migrate(world.server.rows);
+  });
+  Given('a device {string} on Bodega signed in as {string}', (world, name, user) => {
+    makeDevice(world, name, { user, bodega: true });
+  });
+  When('{string} starts again on Bodega', (world, name) => restart(world, name, { bodega: true }));
+  When('{string} logs in to Bodega as {string}', (world, name, user) => login(deviceOf(world, name), bodegaSessionOf(user)));
+  When('the answer of the next push of {string} is lost', (world) => {
+    world.bodega.loseNext = true;
+  });
+  Then('a start of {string} opens {word}', (world, name, route) => {
+    const { storage, client, box } = deviceOf(world, name);
+    const backend = client.backend ?? 'pocketbase';
+    const hasLocalData = diffRecords(toRecords(emptyState()), toRecords(box.state)).length > 0;
+    assert.equal(routeAtStart({ session: loadSession(storage, backend), stale: staleSession(storage, backend), hasLocalData, offline: loadOffline(storage) }), route);
+  });
+  Then('Bodega holds the items {string} of {string}', (world, text, user) => {
+    sameNames(world.bodega.live(user).filter((rec) => rec.kind === 'item').map((rec) => rec.data.name), text);
+  });
+  Then('Bodega answered the pushes of the item {string} of {string} with {string}', (world, item, user, text) => {
+    const keys = world.bodega.live(user).filter((rec) => rec.kind === 'item' && rec.data.name === item).map((rec) => rec.key);
+    assert.equal(keys.length, 1);
+    assert.deepEqual(world.bodega.results.filter((result) => result.key === keys[0]).map((result) => result.status), names(text));
+  });
+  Then('the first pull of {string} asked for the records after revision {int}', (world, name, revision) => {
+    const pull = deviceOf(world, name).client.calls.find((call) => call.startsWith('GET ') && call.includes('/sync/pull?'));
+    assert.ok(pull, 'No pull');
+    assert.equal(new URLSearchParams(pull.split('?')[1]).get('since'), String(revision));
+  });
+  Then('the cursor of {string} is the last revision of {string} on Bodega', (world, name, user) => {
+    assert.ok(world.bodega.revisions.get(user) > 0);
+    assert.equal(sinceOf(loadSyncState(deviceOf(world, name).storage).cursor), world.bodega.revisions.get(user));
+  });
+  Then('{string} sent its refresh token and saved the new pair', (world, name) => {
+    const { storage, user } = deviceOf(world, name);
+    assert.deepEqual(world.bodega.refreshed, [bodegaSessionOf(user).refreshToken]);
+    assert.deepEqual(loadSession(storage, 'bodega'), bodegaSessionOf(user, world.bodega.issued));
+  });
+};
+
 export const defineSyncSteps = (registry) => {
+  defineBackendSteps(registry);
   defineDeviceSteps(registry);
   defineAccountSteps(registry);
   defineShareSteps(registry);

@@ -40,8 +40,9 @@ repository root.
 | `src/sync.js` | The queue of record changes, the merge of pulled records and the duplicates (SYNC-5 to SYNC-7) | `records` |
 | `src/session.js` | The stored session, sync state and queue of the own lane and the shared lane (ACC-6, SHARE-12) | `storage` |
 | `src/shares.js` | The rules of a shared space: which space a user syncs, and what `Compartir lista` shows (SHARE-1 to SHARE-9) | nothing |
-| `src/config.js` | The API URL for the host that serves the app (ACC-12) | nothing |
+| `src/config.js` | The API URL for the host that serves the app, and the backend of `backend.json` (ACC-12, ACC-16) | nothing |
 | `src/pocketbase.js` | The REST client of the PocketBase server, with `fetch` and `EventSource` injected (ACC-12, SYNC-4) | `records` |
+| `src/bodega-api.js` | The client of the Bodega API, with the methods of `pocketbase` (ACC-16, ACC-17) | `pocketbase`, `records` |
 | `src/syncer.js` | The sync driver: queue, push, pull and merge of the own lane and the shared lane, login, logout and shares | `pocketbase`, `records`, `session`, `shares`, `storage`, `store`, `sync` |
 | `src/install.js` | The install offer of the browser: `idle`, `available` or `installed` (INS-1) | nothing |
 | `src/whatsnew.js` | The release notes of `release-notes/<lang>.md` and the versions to show after an update (VER-20) | `version` |
@@ -66,7 +67,7 @@ repository root.
 | `src/ui/onboarding.js` | The walkthrough and the load of the sample recipe | `onboarding`, `recipes`, `sections`, `storage`, `ui/context`, `ui/controls` |
 | `src/ui/aisles.js` | The sheet of the aisles of `Ajustes` | `aisles`, `ui/context`, `ui/controls` |
 | `src/ui/settings.js` | `Ajustes`: version and update, language, hand, theme, density, the end of a trip, the reach of a twin, export and import, the delete of the sample recipe, the delete of all data | `recipes`, `sections`, `storage`, `version`, `update`, `i18n`, `ui/account`, `ui/context`, `ui/onboarding` |
-| `src/ui/account.js` | The account screens (`Iniciar sesión`, `Usar sin cuenta`, `Esperando aprobación`), the sync of the device and the row `Cuenta` of `Ajustes` (ACC-2, ACC-10, ACC-13) | `config`, `i18n`, `pocketbase`, `records`, `session`, `shares`, `storage`, `store`, `syncer`, `ui/context`, `ui/view` |
+| `src/ui/account.js` | The account screens (`Iniciar sesión`, `Usar sin cuenta`, `Esperando aprobación`), the sync of the device and the row `Cuenta` of `Ajustes` (ACC-2, ACC-10, ACC-13) | `bodega-api`, `config`, `i18n`, `pocketbase`, `records`, `session`, `shares`, `storage`, `store`, `syncer`, `ui/context`, `ui/view` |
 | `src/ui/share.js` | The sheet `Compartir lista` (SHARE-9) | `shares`, `ui/account`, `ui/context` |
 | `src/ui/install.js` | The install button of `Ajustes` and the prompt of the browser (INS-1) | `install`, `ui/context` |
 | `src/ui/whatsnew.js` | The sheet of the release notes after an update (VER-20) | `ds/sheet`, `i18n`, `onboarding`, `storage`, `ui/context`, `whatsnew` |
@@ -103,7 +104,7 @@ The data model and the behaviour rules are in `docs/spec/`: the state in
   `shopping.queue`, `shopping.v1.beforeLogin` (the list that a first login replaced) and
   `shopping.offline` (`1` after `Usar sin cuenta`, ACC-13). `sessionStorage` key `shopping.oauth`
   holds the state and the verifier for the time of the Google redirect only (ACC-5).
-- **Cache API**, cache `shopping-shell-v56`: the app shell, served
+- **Cache API**, cache `shopping-shell-v57`: the app shell, served
   stale-while-revalidate. A request with the `latest` parameter goes to the network
   only. The message `{ type: 'refresh' }` loads the full shell again and answers
   `{ ok }` on the message port. Cache `shopping-manifest` holds the text of the manifest in the
@@ -113,8 +114,10 @@ The data model and the behaviour rules are in `docs/spec/`: the state in
   when `Ajustes` opens (the deployed version). `scripts/bump-version.mjs` is its only writer, and
   writes the same version to `package.json`; `npm run release` runs it. `.githooks/pre-push` stops
   a push of a tag `vX.Y.Z` whose `version.json` has another version.
-- **Network:** the static files of the same origin and the PocketBase API of the account,
-  `https://api.polarisworks.duckdns.org` (`http://localhost:8090` on a local host, ACC-12). A
+- **Network:** the static files of the same origin and the API of the account,
+  `https://api.polarisworks.duckdns.org` (`http://localhost:8090` on a local host, ACC-12): PocketBase,
+  or the Bodega API (`http://localhost:8080` on a local host) when `backend.json` says
+  `{ "backend": "bodega" }` (ACC-16). A
   device with no session sends nothing.
 - **Files:** the JSON backup that the user exports and imports.
 

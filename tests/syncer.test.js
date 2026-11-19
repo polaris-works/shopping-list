@@ -1291,3 +1291,43 @@ test('the SYNC-2 guard holds in the shared lane', async (t) => {
   assert.deepEqual(names(again.box.shared), ['Leche']);
   assert.deepEqual(ownItems(server, 'o1'), ['Leche']);
 });
+
+test('a change keeps its changeId across a failed push, and a new change gets a new one (ACC-17)', async () => {
+  const server = fakeServer();
+  const a = device({ server });
+  const ids = [];
+  a.client.failPush = (n, change) => {
+    ids.push(change.changeId);
+    return n === 1 ? new PocketBaseError('network') : null;
+  };
+  a.change(withItems([item('i1', 'Leche')]));
+  assert.equal(await a.syncer.run(), 'offline');
+  const [stored] = loadQueue(a.storage);
+  assert.equal(stored.changeId, ids[0]);
+  assert.match(ids[0], /^[0-9a-f-]{36}$/);
+  assert.equal(await a.syncer.run(), 'ok');
+  assert.equal(ids[1], ids[0]);
+  assert.notEqual(ids.at(-1), ids[0]);
+});
+
+test('a session of another backend does not sync (ACC-16)', async () => {
+  const server = fakeServer();
+  const a = device({ server, session: { ...sessionOf('u1'), backend: 'bodega', refreshToken: 'R1' } });
+  a.change(withItems([item('i1', 'Leche')]));
+  assert.equal(await a.syncer.run(), 'ok');
+  assert.deepEqual(a.client.calls, []);
+});
+
+test('the refresh gets the refresh token of the session (ACC-17)', async () => {
+  const server = fakeServer();
+  const expired = `${base64url({})}.${base64url({ id: 'u1', exp: 1 })}.sig`;
+  const a = device({ server, session: { ...sessionOf('u1'), token: expired, refreshToken: 'R1' } });
+  const seen = [];
+  const refresh = a.client.refresh;
+  a.client.refresh = (token, refreshToken) => {
+    seen.push(refreshToken);
+    return refresh(token);
+  };
+  assert.equal(await a.syncer.run(), 'ok');
+  assert.deepEqual(seen, ['R1']);
+});
