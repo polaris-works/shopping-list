@@ -16,7 +16,8 @@ no change has no entry.
   (`loadSession(storage, backend)`); a PocketBase session after the switch is stale
   (`staleSession`), and the start route `relogin` shows **Iniciar sesión** over the list. The local
   state, the sync state and the queue stay, so a login of the same user sends the queue to Bodega.
-  Local Bodega API: `http://localhost:8080`.
+  Local Bodega API: `http://localhost:8080`. In production `PRODUCTION_BODEGA_API` is the origin of
+  PocketBase, `https://api.polarisworks.duckdns.org`: the reverse proxy sends `/v1` to Bodega.
 - ACC-17: `src/bodega-api.js`, `createBodegaApi({ fetch, EventSource, baseUrl })`, with the methods
   of `src/pocketbase.js`: Google sign-in with PKCE through `/v1/auth/google/code`, the rotated
   refresh token, the pull by revision page by page, one push for each change with its `changeId`,

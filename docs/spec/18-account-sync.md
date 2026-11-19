@@ -110,6 +110,11 @@ and `EventSource`, with no SDK (PROD-7).
   sesión** over the list, with **Volver a la lista** when the device has a list or the offline flag.
   The switch keeps the local state, the sync state and the queue. The server keeps the user ids, so
   a login of the same user continues the sync (ACC-8), and the queue goes to the new server.
+  The Bodega API has the URL rule of ACC-12 with its own local port: `http://localhost:8080` on a
+  local host, else `https://api.polarisworks.duckdns.org`. Production keeps one origin for the two
+  servers: PocketBase answers `/api/...`, Bodega answers `/v1/...`, and the reverse proxy of that
+  host sends `/v1` to Bodega. The production server of the Bodega contract
+  (`contract/openapi/bodega-v1.yaml`) is that host.
 - **ACC-17** The Bodega API orders the records of a space by a revision, never by a clock. The
   cursor of a lane is the revision of the newest record pulled. A pull asks for the records after
   the cursor, page by page, until the server has no more. A cursor that is not a revision (the
