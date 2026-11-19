@@ -27,9 +27,10 @@ Feature: The server of the account
       Then the Bodega API URL for the host "<host>" is "<url>"
 
       Examples:
-        | host                            | url                                  |
-        | localhost                       | http://localhost:8080                |
-        | bodega.polarisworks.duckdns.org | https://api.polarisworks.duckdns.org |
+        | host                            | url                                     |
+        | localhost                       | http://localhost:8080                   |
+        | bodega.polarisworks.duckdns.org | https://bodega.polarisworks.duckdns.org |
+        | bodega.artisandevs.duckdns.org  | https://bodega.artisandevs.duckdns.org  |
 
   Rule: The switch keeps the device
 
