@@ -4,7 +4,7 @@ Ce qui change pour vous dans chaque version de l’app. La version la plus réce
 
 ## Unreleased
 
-No change.
+- Votre compte passe au nouveau serveur. Ouvrez **Se connecter** et reconnectez-vous avec votre compte Google : votre liste et les modifications pas encore envoyées sont conservées.
 
 ## 1.13.11 - 2026-11-16
 

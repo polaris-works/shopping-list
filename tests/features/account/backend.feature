@@ -19,8 +19,8 @@ Feature: The server of the account
         | absent     | pocketbase |
 
     @ACC-16
-    Scenario: The file of the repository keeps PocketBase
-      Then the file backend.json of the repository selects the backend pocketbase
+    Scenario: The file of the repository selects Bodega
+      Then the file backend.json of the repository selects the backend bodega
 
     @ACC-16 @ACC-12
     Scenario Outline: The Bodega API served from <host> is <url>

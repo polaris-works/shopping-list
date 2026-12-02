@@ -43,6 +43,6 @@ test('loadBackend reads backend.json, and falls back to the default (ACC-16)', a
   assert.equal(await loadBackend(async () => Promise.reject(new TypeError('offline'))), 'pocketbase');
 });
 
-test('the backend.json of the repository keeps PocketBase (ACC-16)', () => {
-  assert.deepEqual(JSON.parse(readFileSync(new URL('../backend.json', import.meta.url), 'utf8')), { backend: 'pocketbase' });
+test('the backend.json of the repository selects Bodega (ACC-16)', () => {
+  assert.deepEqual(JSON.parse(readFileSync(new URL('../backend.json', import.meta.url), 'utf8')), { backend: 'bodega' });
 });

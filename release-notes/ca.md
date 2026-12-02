@@ -4,7 +4,7 @@ El que canvia per a tu en cada versió de l’app. La versió més nova va prime
 
 ## Unreleased
 
-No change.
+- El compte passa al servidor nou. Obre **Inicia la sessió** i torna a entrar amb el compte de Google: la llista i els canvis que encara no s’han enviat es mantenen.
 
 ## 1.13.11 - 2026-11-16
 

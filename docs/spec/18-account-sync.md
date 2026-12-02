@@ -103,7 +103,7 @@ and `EventSource`, with no SDK (PROD-7).
   `https://polaris-works.github.io/bodega/delete-account.html`.
 - **ACC-16** `backend.json` at the root of the app names the server of the account:
   `{ "backend": "pocketbase" }` or `{ "backend": "bodega" }`. The file of the repository says
-  `pocketbase`. A file that is absent, that is not JSON or that names another backend gives
+  `bodega`, since the production cutover of Bodega. A file that is absent, that is not JSON or that names another backend gives
   `pocketbase`. With `bodega` the app talks to the Bodega API (`/v1/...`, ACC-17). A session keeps
   the backend that gave it. A stored session of the other backend, such as a PocketBase token after
   the switch, is no session: the app makes no request with it, and the start shows **Iniciar

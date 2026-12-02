@@ -4,7 +4,7 @@ Lo que cambia para ti en cada versión de la app. La versión más nueva va prim
 
 ## Unreleased
 
-No change.
+- Tu cuenta pasa al servidor nuevo. Abre **Iniciar sesión** y entra de nuevo con tu cuenta de Google: tu lista y los cambios que aún no se han enviado se mantienen.
 
 ## 1.13.11 - 2026-11-16
 
