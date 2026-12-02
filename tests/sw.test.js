@@ -104,3 +104,27 @@ test('keyOf drops the query, so a start from a shortcut refreshes the cached pag
   assert.equal(keyOf(page), page);
   assert.equal(keyOf(`${page}src/app.js?v=1#top`), `${page}src/app.js#top`);
 });
+
+// The Bodega API is the origin of the app (ACC-16): the worker must leave `/v1` to the network, or
+// its `fetch(request.url)` drops the Authorization header and caches account data.
+const handledBy = (href) => {
+  const listeners = {};
+  vm.runInNewContext(source, {
+    self: { addEventListener: (type, fn) => { listeners[type] = fn; }, location: new URL('https://app.example/') },
+    caches: { open: () => new Promise(() => {}) }, // never settles: the test reads only respondWith
+    URL,
+  });
+  let answered = false;
+  listeners.fetch({ request: { url: href, method: 'GET', mode: 'cors' }, respondWith: () => { answered = true; } });
+  return answered;
+};
+
+test('the worker leaves the requests to the API under /v1 to the network', () => {
+  assert.equal(handledBy('https://app.example/v1/shares'), false);
+  assert.equal(handledBy('https://app.example/v1/spaces/abc/sync/pull?cursor=1'), false);
+});
+
+test('the worker still answers the files of the app', () => {
+  assert.equal(handledBy('https://app.example/index.html'), true);
+  assert.equal(handledBy('https://app.example/v1.png'), true);
+});

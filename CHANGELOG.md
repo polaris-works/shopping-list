@@ -10,7 +10,7 @@ no change has no entry.
 
 ## Unreleased
 
-No change.
+- ACC-16: the service worker leaves the requests under `/v1` to the network. Its refetch by URL dropped the `Authorization` header, so each authenticated GET to the Bodega API at the origin of the app got 401 and the sign-in did not hold.
 
 ## 1.14.1 - 2026-12-02
 

@@ -193,6 +193,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // The Bodega API shares the origin (ACC-16): a refetch by URL drops its Authorization header.
+  if (url.pathname.startsWith('/v1/')) return;
   // The page reads the deployed version: the cache must not answer.
   if (url.searchParams.has('latest')) return;
   const manifest = url.pathname === new URL('./manifest.webmanifest', self.location).pathname;
