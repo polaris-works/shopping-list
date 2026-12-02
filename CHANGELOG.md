@@ -10,6 +10,10 @@ no change has no entry.
 
 ## Unreleased
 
+No change.
+
+## 1.14.0 - 2026-12-02
+
 - ACC-16: `backend.json` names the server of the account, `pocketbase` (the default of the
   repository) or `bodega`. `loadBackend` and `backendOf` of `src/config.js` read it, and
   `src/ui/account.js` creates the client of that backend. A session keeps its backend
