@@ -4,6 +4,10 @@ Cosa cambia per te in ogni versione dell’app. La versione più recente viene p
 
 ## Unreleased
 
+No change.
+
+## 1.14.1 - 2026-12-02
+
 - Il tuo account passa al nuovo server. Apri **Accedi** ed entra di nuovo con il tuo account Google: la tua lista e le modifiche non ancora inviate restano.
 
 ## 1.13.11 - 2026-11-16

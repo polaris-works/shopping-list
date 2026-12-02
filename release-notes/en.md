@@ -4,6 +4,10 @@ What changes for you in each version of the app. The newest version is first.
 
 ## Unreleased
 
+No change.
+
+## 1.14.1 - 2026-12-02
+
 - Your account moves to the new server. Open **Log in** and sign in again with your Google account: your list and the changes not yet sent stay.
 
 ## 1.13.11 - 2026-11-16

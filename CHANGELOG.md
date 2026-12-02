@@ -10,6 +10,10 @@ no change has no entry.
 
 ## Unreleased
 
+No change.
+
+## 1.14.1 - 2026-12-02
+
 - ACC-16: `backend.json` is `bodega`: the account signs in and syncs through the Bodega API at the origin of the app. This is the switch stage of the production cutover (`deploy/CUTOVER.md` of Bodega). A PocketBase session is stale, so the app shows **Iniciar sesión** and keeps the list, the sync state and the queue.
 
 ## 1.14.0 - 2026-12-02

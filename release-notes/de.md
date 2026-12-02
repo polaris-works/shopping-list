@@ -4,6 +4,10 @@ Was sich für dich in jeder Version der App ändert. Die neueste Version steht o
 
 ## Unreleased
 
+No change.
+
+## 1.14.1 - 2026-12-02
+
 - Dein Konto zieht auf den neuen Server um. Öffne **Anmelden** und melde dich wieder mit deinem Google-Konto an: Deine Liste und die noch nicht gesendeten Änderungen bleiben erhalten.
 
 ## 1.13.11 - 2026-11-16
